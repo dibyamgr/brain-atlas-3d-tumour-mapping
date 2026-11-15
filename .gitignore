@@ -1,0 +1,34 @@
+# ---- Data, models and atlas: never in Git (large, and licensed separately) ----
+data/
+models/
+*.nii
+*.nii.gz
+*.pt
+*.pth
+*.tar
+*.zip
+
+# ---- Generated outputs (predictions, web cache, uploads, pictures) ----
+outputs/
+
+# ---- Reference papers (download them from the links in the docs) ----
+sources/
+
+# ---- Python ----
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+
+# ---- Frontend ----
+node_modules/
+web/frontend/dist/
+*.tsbuildinfo
+
+# ---- Editor, OS and local tool settings ----
+.DS_Store
+._*
+.vscode/
+.idea/
+.env

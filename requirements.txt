@@ -1,0 +1,26 @@
+# Brain Atlas: Python packages the code actually imports, pinned to the
+# versions it was built and tested with (Python 3.14, macOS on Apple Silicon).
+# Install: pip install -r requirements.txt
+# Training runs on Kaggle and installs its own copy of monai (see notebook 02).
+
+# ---- Medical imaging and deep learning ----
+numpy==2.5.5              # fast maths on 3D grids
+nibabel==5.5.0            # reads and writes NIfTI (.nii.gz) scans
+torch==2.15.0             # PyTorch: runs the neural network (CPU, Apple GPU or NVIDIA GPU)
+monai==1.6.2              # medical imaging toolkit: SegResNet, transforms, sliding window
+scipy==1.18.1             # distance maps and smoothing (atlas build, desktop viewer)
+
+# ---- Web API ----
+fastapi==0.168.0          # the web API (web/backend/app.py)
+uvicorn==0.56.0           # the server that runs FastAPI
+python-multipart==0.0.34  # lets FastAPI receive file uploads
+
+# ---- Desktop viewer and pictures ----
+pyvista==0.49.3           # 3D desktop viewer (viewer/brain_viewer.py)
+imageio==2.38.2           # saves the 360-degree GIF in the desktop viewer
+matplotlib==3.11.2        # charts in the notebooks, atlas check picture
+
+# ---- Notebooks and tests ----
+jupyterlab==4.6.7         # runs notebooks/01_explore_scans.ipynb locally
+pytest==9.2.0             # runs the tests in tests/
+httpx==0.29.0             # used by FastAPI's test client

@@ -1,0 +1,75 @@
+/* Brain Atlas theme: deep violet, glassy panels, one bright accent. */
+:root {
+  --bg: #0b0918;
+  --panel: rgba(28, 22, 54, 0.72);
+  --line: rgba(167, 139, 250, 0.18);
+  --text: #ece9ff;
+  --muted: #9d97c4;
+  --accent: #8b5cf6;
+  --accent-soft: rgba(139, 92, 246, 0.22);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: radial-gradient(1200px 700px at 50% -10%, #2a1d5c 0%, var(--bg) 60%);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+button, select, input { font: inherit; color: inherit; }
+
+.app { display: grid; grid-template-columns: 280px 1fr 300px; gap: 16px; padding: 16px; height: 100vh; overflow: hidden; }
+.sidebar, .metrics, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(12px); }
+.sidebar, .metrics { padding: 18px; overflow-y: auto; }
+
+.brand { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; }
+.logo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 22px;
+  background: linear-gradient(135deg, #8b5cf6, #22d3ee); }
+h1 { font-size: 20px; margin: 0; letter-spacing: -0.02em; }
+h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); margin: 18px 0 8px; }
+h3 { font-size: 13px; margin: 16px 0 6px; }
+.muted { color: var(--muted); font-size: 12px; margin: 0; }
+.fine { color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+
+select { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: #15112b; }
+.upload { display: block; margin-top: 10px; padding: 10px; border: 1px dashed var(--accent); border-radius: 10px;
+  font-size: 12px; color: #c4b5fd; cursor: pointer; text-align: center; }
+.upload input { display: none; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; cursor: pointer; font-size: 12px; }
+.chip.on, .tab.on { background: var(--accent-soft); border-color: var(--accent); }
+
+.region { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; cursor: pointer; }
+.swatch { width: 12px; height: 12px; border-radius: 4px; }
+.slider { display: block; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.slider input { width: 100%; accent-color: var(--accent); }
+
+.main { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tab { padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-size: 13px; }
+.tab:disabled { opacity: 0.35; cursor: not-allowed; }
+.status { font-size: 12px; color: #c4b5fd; }
+
+.viewer { flex: 1; display: grid; grid-template-rows: 2fr 1fr; gap: 12px; min-height: 0; }
+.panel { position: relative; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 14px 0; }
+.kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: #c4b5fd; }
+/* NiiVue sizes the canvas to its parent, so the parent needs a real size */
+.canvas-wrap { position: relative; flex: 1; min-height: 0; }
+.canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(11, 9, 24, 0.6); }
+.hover { font-size: 11px; color: var(--muted); padding: 4px 14px 8px; font-family: ui-monospace, monospace; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+td { padding: 7px 4px; border-bottom: 1px solid var(--line); }
+td.good { color: #4ade80; } td.ok { color: #facc15; } td.low { color: #f87171; }
+.keys { display: grid; grid-template-columns: 34px 1fr; gap: 4px 8px; font-size: 11.5px; color: var(--muted); margin-top: 14px; }
+.keys dt { color: var(--text); font-weight: 600; }
+.keys dd { margin: 0; }
+.where { font-size: 13px; margin-top: 14px; }
+.where p { margin: 4px 0; }
+.lobes { list-style: none; padding: 0; margin: 6px 0; font-size: 12.5px; }
+.lobes li { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: center; padding: 4px 0; }
+.lobes .pct { color: var(--muted); font-variant-numeric: tabular-nums; }
+code { font-family: ui-monospace, monospace; font-size: 11px; color: #c4b5fd; }
+.readme p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.warn { color: #fca5a5 !important; border: 1px solid rgba(248, 113, 113, 0.3); border-radius: 10px; padding: 8px; }

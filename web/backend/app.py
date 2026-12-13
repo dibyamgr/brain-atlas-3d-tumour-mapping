@@ -48,7 +48,7 @@ app = FastAPI(title="Brain Atlas API", version="0.1.0",
 
 # ---- Helpers ---------------------------------------------------------------
 def check_case_id(case_id: str) -> str:
-    if not CASE_ID.match(case_id):
+    if not CASE_ID.fullmatch(case_id):   # fullmatch: "BRATS_001\n" is rejected too
         raise HTTPException(status_code=400, detail="Invalid case id")
     return case_id
 

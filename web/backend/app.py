@@ -20,9 +20,11 @@ from pathlib import Path
 import nibabel as nib
 import numpy as np
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 
 from brain_atlas.atlas import load_lobe_info, lobe_breakdown
+from brain_atlas.meshes import build_scene
 from brain_atlas.inference import load_model, pick_device, predict_labels, region_report
 
 # ---- Where things live (all relative to the project folder) --------------
@@ -44,6 +46,7 @@ CASE_ID = re.compile(r"^(BRATS_\d{3}|upload_[0-9a-f]{12})$")
 
 app = FastAPI(title="Brain Atlas API", version="0.1.0",
               description="Educational brain tumour segmentation explorer. Not for medical use.")
+app.add_middleware(GZipMiddleware, minimum_size=1000)   # meshes shrink ~3x when gzipped
 
 
 # ---- Helpers ---------------------------------------------------------------
@@ -62,6 +65,16 @@ def paths_for(case_id: str) -> dict:
     return {"image": DATA / "imagesTr" / f"{case_id}.nii.gz",
             "reference": DATA / "labelsTr" / f"{case_id}.nii.gz",
             "prediction": PRED / f"{case_id}_pred.nii.gz"}
+
+
+def agreement_labels(pred, ref):
+    """1 = match, 2 = false alarm (model only), 3 = missed (experts only), whole tumour."""
+    P, R = pred > 0, ref > 0
+    agree = np.zeros(P.shape, dtype=np.uint8)
+    agree[P & R] = 1
+    agree[P & ~R] = 2
+    agree[~P & R] = 3
+    return agree
 
 
 def read_labels(path):
@@ -155,15 +168,48 @@ def get_volume(case_id: str, kind: str):
         if pred is None or ref is None:
             raise HTTPException(404, "Agreement needs both a prediction and a reference")
         if not out.exists() or out.stat().st_mtime < p["prediction"].stat().st_mtime:
-            P, R = pred > 0, ref > 0                     # whole tumour
-            agree = np.zeros(P.shape, dtype=np.uint8)
-            agree[P & R] = 1                             # match
-            agree[P & ~R] = 2                            # false alarm (model only)
-            agree[~P & R] = 3                            # missed (experts only)
+            agree = agreement_labels(pred, ref)
             nib.save(nib.Nifti1Image(agree, nib.load(p["image"]).affine), out)
         return FileResponse(out, media_type="application/gzip")
 
     raise HTTPException(400, "Unknown volume kind")
+
+
+SCENES = {"mri", "reference", "prediction", "agreement"}
+
+
+@app.get("/api/cases/{case_id}/scene/{kind}.bin")
+def get_scene(case_id: str, kind: str):
+    """Surface meshes for the realistic 3D view: the brain plus tumour (or agreement) shapes.
+
+    Built once with marching cubes (about 2 s), then cached on disk. See brain_atlas/meshes.py
+    for the binary layout.
+    """
+    case_id = check_case_id(case_id)
+    if kind not in SCENES:
+        raise HTTPException(400, "Unknown scene kind")
+    p = paths_for(case_id)
+    if not p["image"].exists():
+        raise HTTPException(404, "Case not found")
+    needs = {"mri": [], "reference": ["reference"], "prediction": ["prediction"],
+             "agreement": ["reference", "prediction"]}[kind]
+    sources = [p[n] for n in needs]
+    if any(s is None or not s.exists() for s in sources):
+        raise HTTPException(404, f"No {kind} labels for this case")
+
+    CACHE.mkdir(parents=True, exist_ok=True)
+    out = CACHE / f"{case_id}_scene_{kind}.bin"
+    inputs = [p["image"], *sources, ATLAS / "lobes.nii.gz"]
+    newest = max(f.stat().st_mtime for f in inputs if f.exists())
+    if not out.exists() or out.stat().st_mtime < newest:
+        if kind == "agreement":
+            labels = agreement_labels(read_labels(p["prediction"]), read_labels(p["reference"]))
+        else:
+            labels = read_labels(sources[0]) if sources else None
+        atlas = get_atlas()
+        out.write_bytes(build_scene(nib.load(p["image"]), labels, kind,
+                                    atlas[0] if atlas else None))
+    return FileResponse(out, media_type="application/octet-stream")
 
 
 @app.get("/api/cases/{case_id}/summary")

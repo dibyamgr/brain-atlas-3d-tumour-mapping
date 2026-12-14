@@ -27,6 +27,8 @@ def test_case_id_rejects_invalid(case_id):
     "/api/cases/not_a_case/summary",
     "/api/cases/BRATS_001%0A/summary",          # trailing newline
     "/api/cases/not_a_case/volumes/flair.nii.gz",
+    "/api/cases/not_a_case/scene/mri.bin",
+    "/api/cases/BRATS_001/scene/secret.bin",    # unknown scene kind
 ])
 def test_bad_case_ids_get_400(path):
     assert client.get(path).status_code == 400

@@ -8,7 +8,8 @@ numpy==2.5.5              # fast maths on 3D grids
 nibabel==5.5.0            # reads and writes NIfTI (.nii.gz) scans
 torch==2.15.0             # PyTorch: runs the neural network (CPU, Apple GPU or NVIDIA GPU)
 monai==1.6.2              # medical imaging toolkit: SegResNet, transforms, sliding window
-scipy==1.18.1             # distance maps and smoothing (atlas build, desktop viewer)
+scipy==1.18.1             # distance maps and smoothing (atlas build, meshes, desktop viewer)
+scikit-image==0.26.0      # marching cubes: turns masks into 3D surface meshes for the web view
 
 # ---- Web API ----
 fastapi==0.168.0          # the web API (web/backend/app.py)

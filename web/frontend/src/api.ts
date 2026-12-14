@@ -33,6 +33,7 @@ export type AtlasInfo = { source: string; citation: string; lobes: Lobe[] };
 
 export type Sequence = "flair" | "t1" | "t1gd" | "t2";
 export type Overlay = "reference" | "prediction" | "agreement";
+export type SceneKind = "mri" | Overlay;   // which shapes the realistic 3D view shows with the brain
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
@@ -46,6 +47,7 @@ export const api = {
   volumeUrl: (id: string, kind: Sequence | Overlay) => `/api/cases/${id}/volumes/${kind}.nii.gz`,
   atlas: () => getJson<AtlasInfo>("/api/atlas"),
   atlasUrl: "/api/atlas/lobes.nii.gz",
+  sceneUrl: (id: string, kind: SceneKind) => `/api/cases/${id}/scene/${kind}.bin`,
   async upload(file: File): Promise<{ id: string }> {
     const body = new FormData();
     body.append("file", file);

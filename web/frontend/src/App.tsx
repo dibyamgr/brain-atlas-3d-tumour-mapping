@@ -56,7 +56,8 @@ export default function App() {
 
   // Keep the address bar in sync with the current view
   useEffect(() => {
-    if (caseId) window.history.replaceState(null, "", `?case=${caseId}&mode=${mode}&seq=${sequence}${showLobes ? "&lobes=1" : ""}`);
+    const look = new URLSearchParams(window.location.search).get("look");   // set by the 3D view
+    if (caseId) window.history.replaceState(null, "", `?case=${caseId}&mode=${mode}&seq=${sequence}${showLobes ? "&lobes=1" : ""}${look ? `&look=${look}` : ""}`);
   }, [caseId, mode, sequence, showLobes]);
 
   const current = cases.find((c) => c.id === caseId);

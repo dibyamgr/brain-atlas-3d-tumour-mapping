@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { LabelLineTerminator, LabelTextAlignment, Niivue, NVLabel3DStyle, SLICE_TYPE, MULTIPLANAR_TYPE } from "@niivue/niivue";
 import { api, type AtlasInfo, type LobeShare, type Overlay, type Sequence } from "./api";
 import { labelColormap, labelsFor, lobeDefs } from "./labels";
+import Brain3D from "./Brain3D";
 
 type Props = {
   caseId: string;
@@ -22,6 +23,8 @@ type Props = {
 
 const BACKGROUND = [0.055, 0.043, 0.11, 1]; // deep violet
 const LOBES_NAME = "lobes.nii.gz";
+type Look = "realistic" | "volume";
+const startLook: Look = new URLSearchParams(window.location.search).get("look") === "volume" ? "volume" : "realistic";
 
 export default function Viewer(p: Props) {
   const canvas3d = useRef<HTMLCanvasElement>(null);
@@ -30,6 +33,14 @@ export default function Viewer(p: Props) {
   const nv2d = useRef<Niivue | null>(null);
   const [hover, setHover] = useState("Click a slice to move the crosshair");
   const [loading, setLoading] = useState(false);
+  // "realistic": three.js surfaces (Brain3D). "volume": NiiVue's see-through volume render.
+  const [look, setLook] = useState<Look>(startLook);
+  // NiiVue loads must not overlap: two loadVolumes() calls at once can leave an extra
+  // copy of the MRI on top (it hid the tumour). So loads wait in line, one at a time.
+  const loadQueue = useRef<Promise<unknown>>(Promise.resolve());
+  // The tumour centre can arrive after the scan starts loading, so keep the latest value in a ref
+  const focusMm = useRef(p.focusMm);
+  focusMm.current = p.focusMm;
 
   // 1. Create the two viewers once, when the component first appears
   useEffect(() => {
@@ -60,8 +71,10 @@ export default function Viewer(p: Props) {
     const lobes = withLobes ? [{ url: api.atlasUrl, colormap: "gray", name: LOBES_NAME }] : [];
     let cancelled = false;
     setLoading(true);
-    Promise.all([nv3d.current!.loadVolumes([mri, ...tumour]), nv2d.current!.loadVolumes([mri, ...lobes, ...tumour])])
-      .then(() => {
+    loadQueue.current = loadQueue.current
+      .then(async () => {
+        if (cancelled) return;                     // a newer request replaced this one
+        await Promise.all([nv3d.current!.loadVolumes([mri, ...tumour]), nv2d.current!.loadVolumes([mri, ...lobes, ...tumour])]);
         if (cancelled) return;
         applyStyle();
         focusOnTumour();
@@ -98,21 +111,42 @@ export default function Viewer(p: Props) {
   // Move the crosshair to the tumour so the slices open on something interesting
   function focusOnTumour() {
     const v2 = nv2d.current;
-    if (!v2 || !p.focusMm || v2.volumes.length === 0) return;
-    v2.scene.crosshairPos = v2.mm2frac(p.focusMm as [number, number, number]);
+    if (!v2 || !focusMm.current || v2.volumes.length === 0) return;
+    v2.scene.crosshairPos = v2.mm2frac(focusMm.current as [number, number, number]);
     v2.updateGLVolume();
   }
   useEffect(focusOnTumour, [p.focusMm?.join(",")]);
 
+  // NiiVue can't measure a hidden canvas, so redraw it when the Volume look is switched on
+  useEffect(() => {
+    const url = new URL(window.location.href);               // remember the look in the address
+    if (look === "volume") url.searchParams.set("look", "volume"); else url.searchParams.delete("look");
+    window.history.replaceState(null, "", url);
+    if (look !== "volume" || !nv3d.current) return;
+    nv3d.current.resizeListener();
+    applyStyle();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [look]);
+
+  // Clicking a point in the realistic 3D view moves the slices to it
+  function jumpTo(mm: [number, number, number]) {
+    const v2 = nv2d.current;
+    if (!v2 || v2.volumes.length === 0) return;
+    v2.scene.crosshairPos = v2.mm2frac(mm);
+    v2.updateGLVolume();
+    setHover(`3D pick: ${mm.map((v) => v.toFixed(0)).join(", ")} mm`);
+  }
+
   function applyStyle() {
     for (const nv of [nv3d.current, nv2d.current]) {
       if (!nv || nv.volumes.length === 0) continue;
+      // Style each layer by its name, not its position: if two loads overlap (fast clicking),
+      // the MRI could otherwise get the label colours and turn one flat colour.
       nv.volumes.forEach((vol, i) => {
-        if (i === 0) return;                       // the MRI itself
         if (vol.name === LOBES_NAME && p.atlas) {
           vol.setColormapLabel(labelColormap(lobeDefs(p.atlas.lobes), {}));
           nv.setOpacity(i, p.lobeOpacity);
-        } else {
+        } else if (p.overlay && vol.name === `${p.overlay}.nii.gz`) {
           vol.setColormapLabel(labelColormap(labelsFor(p.overlay), p.visible));
           nv.setOpacity(i, p.overlayOpacity);
         }
@@ -132,10 +166,27 @@ export default function Viewer(p: Props) {
       <div className="panel viewer3d">
         <div className="panel-head">
           <span className="kicker">3D view</span>
-          <span className="muted">drag to rotate, scroll to zoom</span>
+          <span className="muted">
+            {look === "realistic" ? "drag to rotate, scroll to zoom, click to move the slices" : "drag to rotate, scroll to zoom"}
+          </span>
+          <span className="looks">
+            {(["realistic", "volume"] as Look[]).map((l) => (
+              <button key={l} className={l === look ? "mini on" : "mini"} onClick={() => setLook(l)}
+                title={l === "realistic" ? "Surfaces lit like real objects (three.js)" : "See-through scan render (NiiVue)"}>
+                {l === "realistic" ? "Realistic" : "Volume"}
+              </button>
+            ))}
+          </span>
         </div>
-        <div className="canvas-wrap"><canvas ref={canvas3d} /></div>
-        {loading && <div className="loading">Loading scan...</div>}
+        <div className="canvas-wrap">
+          <div className={look === "volume" ? "layer" : "layer off"}><canvas ref={canvas3d} /></div>
+          <div className={look === "realistic" ? "layer" : "layer off"}>
+            <Brain3D caseId={p.caseId} kind={p.overlay ?? "mri"} legend={labelsFor(p.overlay)} visible={p.visible}
+              overlayOpacity={p.overlayOpacity} brainOpacity={p.brainOpacity} clipDepth={p.clipDepth}
+              atlas={p.atlas} showLobes={withLobes} callouts={p.callouts} active={look === "realistic"} onPick={jumpTo} />
+          </div>
+        </div>
+        {loading && look === "volume" && <div className="loading">Loading scan...</div>}
       </div>
       <div className="panel viewer2d">
         <div className="panel-head">

@@ -181,4 +181,6 @@ This is an **educational research project**. It is **not a medical device** and 
 
 ## Licence of this code
 
-No licence has been chosen yet, so all rights are reserved for now. The data and atlas keep their own licences above.
+MIT License
+
+Copyright (c) 2026 Dibya Rani Saru Magar
